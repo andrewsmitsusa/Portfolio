@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artist Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* ============================================================
+   EDIT ME: quick reference for the tokens used throughout.
+   Change these six variables to re-skin the entire site.
+   ============================================================ */
+:root{
+  --bg:        #ffffff;   /* gallery wall white */
+  --bg-soft:   #f6f5f2;   /* soft warm-grey panel background */
+  --ink:       #1b1b1a;   /* primary text */
+  --ink-soft:  #6b6b66;   /* secondary / caption text */
+  --accent:    #2f3b2e;   /* deep gallery-tag green — links, focus, active states */
+  --line:      #e3e1db;   /* hairline rule color */
+
+  --serif: 'Fraunces', serif;
+  --sans: 'Inter', sans-serif;
+}
+
+*{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+img{ max-width:100%; display:block; }
+a{ color: inherit; text-decoration:none; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------- layout shell ---------- */
+.wrap{ max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+header.site-header{
+  position: sticky; top:0; z-index: 40;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 20px 0;
+}
+.brand{
+  font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: 0.2px;
+}
+nav.main-nav{ display:flex; gap: 24px; align-items:center; flex-wrap: wrap; }
+nav.main-nav a{
+  font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--ink-soft); padding: 6px 0; border-bottom: 1px solid transparent;
+  transition: color 150ms ease, border-color 150ms ease;
+  white-space: nowrap;
+}
+nav.main-nav a:hover, nav.main-nav a.active{
+  color: var(--ink); border-color: var(--accent);
+}
+.nav-toggle{ display:none; background:none; border:none; font-size:22px; cursor:pointer; color: var(--ink); }
+
+@media (max-width: 900px){
+  nav.main-nav{
+    position:absolute; top:100%; left:0; right:0;
+    background: var(--bg); flex-direction:column; align-items:flex-start;
+    padding: 8px 32px 24px; gap: 16px; border-bottom: 1px solid var(--line);
+    display:none;
+  }
+  nav.main-nav.open{ display:flex; }
+  .nav-toggle{ display:block; }
+}
+
+footer.site-footer{
+  border-top: 1px solid var(--line);
+  margin-top: 96px;
+  padding: 32px 0 48px;
+}
+.footer-inner{
+  display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;
+  font-size: 13px; color: var(--ink-soft);
+}
+.social-row{ display:flex; gap:18px; }
+.social-row a{ color: var(--ink-soft); transition: color 150ms ease; }
+.social-row a:hover{ color: var(--accent); }
+
+/* ---------- view fade ---------- */
+.view{ animation: fadeIn 260ms ease; padding: 48px 0 24px; min-height: 60vh; }
+@keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none; } }
+
+.page-title{
+  font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 4vw, 44px);
+  margin: 0 0 8px;
+}
+.page-sub{ color: var(--ink-soft); font-size: 15px; margin: 0 0 40px; max-width: 60ch; }
+
+/* ---------- gallery grid (masonry via columns) ---------- */
+.gallery{
+  column-count: 3; column-gap: 28px;
+}
+@media (max-width: 900px){ .gallery{ column-count: 2; } }
+@media (max-width: 560px){ .gallery{ column-count: 1; } }
+
+.piece{
+  break-inside: avoid; margin-bottom: 28px; position: relative;
+  cursor:pointer;
+}
+.piece .frame{
+  overflow:hidden; background: var(--bg-soft); position:relative;
+}
+.piece img{
+  width:100%; height:auto; display:block;
+  transition: transform 400ms ease;
+}
+.piece:hover img{ transform: scale(1.03); }
+
+/* museum wall-label: slides up on hover/focus, tap on touch */
+.tag{
+  position:absolute; left:0; right:0; bottom:0;
+  transform: translateY(100%);
+  transition: transform 220ms ease;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 10px 14px 12px;
+}
+.piece:hover .tag, .piece:focus-within .tag, .piece.tag-open .tag{ transform: translateY(0); }
+.tag .t-title{ font-family: var(--serif); font-style: italic; font-size: 16px; margin: 0 0 2px; }
+.tag .t-meta{
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin:0;
+}
+
+/* ---------- detail view (shared by Projects + Media) ---------- */
+.detail-back{
+  display:inline-block; font-size: 13px; color: var(--ink-soft);
+  letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 28px;
+  border-bottom: 1px solid transparent;
+}
+.detail-back:hover{ color: var(--accent); border-color: var(--accent); }
+
+.detail-grid{ display:grid; grid-template-columns: 1.4fr 1fr; gap: 56px; align-items:start; }
+@media (max-width: 800px){ .detail-grid{ grid-template-columns: 1fr; gap:32px; } }
+
+.detail-images img{ margin-bottom: 20px; background: var(--bg-soft); }
+.detail-images video{ width:100%; margin-bottom:20px; background:#000; }
+
+.wall-label{
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 18px 0; margin-bottom: 24px;
+}
+.wall-label h1{ font-family: var(--serif); font-weight:500; font-size: 28px; margin:0 0 6px; }
+.wall-label .meta{ font-size: 12px; letter-spacing:0.08em; text-transform:uppercase; color: var(--ink-soft); }
+.detail-desc{ line-height: 1.7; color: var(--ink); font-size: 15.5px; }
+
+/* ---------- sketchbook-style grids (Analog + Digital Sketchbooks) ---------- */
+.sketch-grid{
+  display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 14px;
+}
+.sketch-grid .sk{
+  background: var(--bg-soft); cursor:pointer; overflow:hidden;
+}
+.sketch-grid img{ transition: transform 300ms ease; }
+.sketch-grid .sk:hover img{ transform: scale(1.05); }
+
+.lightbox{
+  position:fixed; inset:0; background: rgba(20,20,18,0.92); z-index:100;
+  display:flex; align-items:center; justify-content:center; padding: 40px;
+}
+.lightbox img{ max-height: 84vh; max-width: 90vw; }
+.lightbox .lb-close{
+  position:absolute; top:24px; right:32px; color:#fff; font-size: 28px; cursor:pointer; background:none; border:none;
+}
+.lightbox figcaption{
+  position:absolute; bottom: 28px; left:0; right:0; text-align:center; color:#eee; font-size: 13px; letter-spacing:0.05em;
+}
+
+/* ---------- about ---------- */
+.about-grid{ display:grid; grid-template-columns: 0.8fr 1.2fr; gap: 56px; align-items:start; }
+@media (max-width: 760px){ .about-grid{ grid-template-columns: 1fr; } }
+.about-photo{ background: var(--bg-soft); aspect-ratio: 4/5; overflow:hidden; }
+.about-photo img{ width:100%; height:100%; object-fit:cover; }
+.about-bio p{ line-height: 1.75; font-size: 16px; margin: 0 0 18px; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 12px 22px; border: 1px solid var(--ink); color: var(--ink);
+  background: transparent; cursor: pointer; transition: background 150ms ease, color 150ms ease;
+}
+.btn:hover{ background: var(--ink); color: var(--bg); }
+
+/* ---------- resume ---------- */
+.resume-card{
+  border: 1px solid var(--line); background: var(--bg-soft);
+  padding: 40px; max-width: 560px;
+}
+.resume-card p{ line-height:1.7; color: var(--ink-soft); margin: 0 0 24px; }
+
+/* ---------- contact ---------- */
+.contact-wrap{ max-width: 560px; }
+.field{ margin-bottom: 20px; }
+.field label{ display:block; font-size: 12px; letter-spacing:0.06em; text-transform:uppercase; color: var(--ink-soft); margin-bottom:6px; }
+.field input, .field textarea{
+  width:100%; font-family: var(--sans); font-size: 15px; padding: 12px 14px;
+  border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink);
+}
+.field textarea{ min-height: 130px; resize: vertical; }
+.contact-direct{ margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-soft); }
+.contact-direct a{ color: var(--accent); }
+
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="#/about" class="brand">Your Name</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
+    <nav class="main-nav" id="mainNav">
+      <a href="#/about" data-route="about">About Me</a>
+      <a href="#/projects" data-route="projects">Projects</a>
+      <a href="#/media" data-route="media">Media</a>
+      <a href="#/analog" data-route="analog">Analog</a>
+      <a href="#/digital" data-route="digital">Digital Sketchbooks</a>
+      <a href="#/resume" data-route="resume">Resume</a>
+      <a href="#/contact" data-route="contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="app"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>&copy; <span id="year"></span> Your Name</span>
+    <div class="social-row" id="socialRow"></div>
+  </div>
+</footer>
+
+<script>
+/* ================================================================
+   EDIT ME: all of your content lives in this one config object.
+   Replace image URLs, titles, and text with your own — everything
+   else on the page is generated automatically from this data.
+   ================================================================ */
+const SITE = {
+  name: "Your Name",
+  tagline: "Painting & mixed media / BFA candidate",
+  email: "you@example.com",
+  resumeUrl: "resume.pdf", // put your resume file next to this HTML file and point here
+  socials: [
+    { label: "Instagram", url: "https://instagram.com/yourhandle" },
+    { label: "Behance", url: "https://behance.net/yourhandle" },
+    { label: "Shop", url: "https://yourshop.example.com" }
+  ],
+  about: {
+    photo: "https://picsum.photos/seed/artist-portrait/700/875",
+    bio: [
+      "I'm a painter and mixed-media artist currently completing my BFA, working mostly in oil, ink, and collage.",
+      "My work looks at memory and domestic space — quiet, half-remembered rooms rendered in layered, unfinished-feeling brushwork.",
+      "I'm currently based in Vermont and open to illustration, mural, and studio assistant opportunities."
+    ]
+  },
+  resume: {
+    intro: "A one-page summary of my education, exhibitions, and relevant experience.",
+    updated: "Last updated July 2026"
+  },
+  // PROJECTS: finished, resolved bodies of work. Grid on the Projects page, each opens its own detail page.
+  projects: [
+    {
+      id: "quiet-rooms",
+      title: "Quiet Rooms",
+      medium: "Oil on canvas",
+      year: "2026",
+      thumb: "https://picsum.photos/seed/quiet-rooms/700/900",
+      images: [
+        "https://picsum.photos/seed/quiet-rooms-1/1200/1500",
+        "https://picsum.photos/seed/quiet-rooms-2/1200/900"
+      ],
+      description: "A series of interiors painted from half-remembered childhood spaces, built up in thin oil layers over several months. Each canvas started from a single detail I could still picture clearly — a doorframe, a chair — and grew outward from there."
+    },
+    {
+      id: "fragments",
+      title: "Fragments",
+      medium: "Collage on panel",
+      year: "2025",
+      thumb: "https://picsum.photos/seed/fragments/700/980",
+      images: [
+        "https://picsum.photos/seed/fragments-1/1200/1500",
+        "https://picsum.photos/seed/fragments-2/1200/1200"
+      ],
+      description: "Torn paper and found photographs assembled into new, invented rooms. This series treats collage as a way of building memory out of material that isn't strictly mine."
+    },
+    {
+      id: "night-windows",
+      title: "Night Windows",
+      medium: "Oil on panel",
+      year: "2024",
+      thumb: "https://picsum.photos/seed/night-windows/700/700",
+      images: [ "https://picsum.photos/seed/night-windows-1/1200/1200" ],
+      description: "Small nocturnes painted from apartment windows around campus, focused on the particular color of streetlight against night sky."
+    }
+  ],
+  // MEDIA: multimedia work — video, animation, photography, installation documentation.
+  // Add a "video" field (mp4 URL) instead of "images" if a piece is a video.
+  media: [
+    {
+      id: "study-in-blue",
+      title: "Study in Blue",
+      medium: "Ink and gouache, photographed process",
+      year: "2025",
+      thumb: "https://picsum.photos/seed/study-blue/700/560",
+      images: [ "https://picsum.photos/seed/study-blue-1/1200/960" ],
+      description: "Documentation of a fast, single-sitting ink and gouache series exploring a limited palette, shot under studio light."
+    },
+    {
+      id: "installation-doc",
+      title: "Rooms (Installation Documentation)",
+      medium: "Photo documentation, mixed media installation",
+      year: "2026",
+      thumb: "https://picsum.photos/seed/installation/700/900",
+      images: [ "https://picsum.photos/seed/installation-1/1200/1500" ],
+      description: "Documentation of a room-scale installation built for the spring student exhibition, combining painted panels with found furniture."
+    }
+  ],
+  // ANALOG: physical sketchbook pages — pencil, ink, charcoal, etc. Grid + lightbox.
+  analog: [
+    { thumb: "https://picsum.photos/seed/analog-1/500/500", caption: "Graphite study, Feb 2026" },
+    { thumb: "https://picsum.photos/seed/analog-2/500/650", caption: "Ink, life drawing session" },
+    { thumb: "https://picsum.photos/seed/analog-3/500/500", caption: "Charcoal, self-portrait" },
+    { thumb: "https://picsum.photos/seed/analog-4/500/650", caption: "Graphite, hand studies" }
+  ],
+  // DIGITAL SKETCHBOOKS: digital studies — Procreate, Photoshop, etc. Grid + lightbox.
+  digital: [
+    { thumb: "https://picsum.photos/seed/digital-1/500/500", caption: "Color study, Procreate" },
+    { thumb: "https://picsum.photos/seed/digital-2/500/650", caption: "Quick figure study, digital" },
+    { thumb: "https://picsum.photos/seed/digital-3/500/500", caption: "Palette test" },
+    { thumb: "https://picsum.photos/seed/digital-4/500/650", caption: "Digital ink sketch" }
+  ]
+};
+
+/* ================================================================
+   Below this line is the site engine — you generally shouldn't
+   need to touch it unless you want to change how things behave.
+   ================================================================ */
+const app = document.getElementById('app');
+document.getElementById('year').textContent = new Date().getFullYear();
+document.querySelector('.brand').textContent = SITE.name;
+
+const socialRow = document.getElementById('socialRow');
+SITE.socials.forEach(s => {
+  const a = document.createElement('a');
+  a.href = s.url; a.textContent = s.label; a.target = "_blank"; a.rel = "noopener";
+  socialRow.appendChild(a);
+});
+
+const navToggle = document.getElementById('navToggle');
+const mainNav = document.getElementById('mainNav');
+navToggle.addEventListener('click', () => mainNav.classList.toggle('open'));
+mainNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mainNav.classList.remove('open')));
+
+function setActiveNav(route){
+  mainNav.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
+}
+
+// Shared grid renderer for Projects + Media (same layout, different data + base route)
+function renderCollectionGrid(collection, baseRoute, heading, sub){
+  app.innerHTML = `
+    <h1 class="page-title">${heading}</h1>
+    <p class="page-sub">${sub}</p>
+    <div class="gallery">
+      ${collection.map(p => `
+        <a class="piece" href="#/${baseRoute}/${p.id}" tabindex="0">
+          <div class="frame">
+            <img src="${p.thumb}" alt="${p.title}" loading="lazy">
+            <div class="tag">
+              <p class="t-title">${p.title}</p>
+              <p class="t-meta">${p.medium} &middot; ${p.year}</p>
+            </div>
+          </div>
+        </a>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderCollectionDetail(collection, id, baseRoute, backLabel){
+  const p = collection.find(x => x.id === id);
+  if(!p){ app.innerHTML = `<p>Not found. <a href="#/${baseRoute}">Back</a>.</p>`; return; }
+  app.innerHTML = `
+    <a class="detail-back" href="#/${baseRoute}">&larr; ${backLabel}</a>
+    <div class="detail-grid">
+      <div class="detail-images">
+        ${p.video ? `<video src="${p.video}" controls></video>` : ''}
+        ${(p.images || []).map(src => `<img src="${src}" alt="${p.title}">`).join('')}
+      </div>
+      <div>
+        <div class="wall-label">
+          <h1>${p.title}</h1>
+          <div class="meta">${p.medium} &middot; ${p.year}</div>
+        </div>
+        <p class="detail-desc">${p.description}</p>
+      </div>
+    </div>
+  `;
+}
+
+function renderProjects(){ setActiveNav('projects'); renderCollectionGrid(SITE.projects, 'projects', 'Projects', 'Finished, resolved bodies of work.'); }
+function renderProjectDetail(id){ setActiveNav('projects'); renderCollectionDetail(SITE.projects, id, 'projects', 'Back to projects'); }
+
+function renderMedia(){ setActiveNav('media'); renderCollectionGrid(SITE.media, 'media', 'Media', 'Video, photography, and installation documentation.'); }
+function renderMediaDetail(id){ setActiveNav('media'); renderCollectionDetail(SITE.media, id, 'media', 'Back to media'); }
+
+// Shared sketchbook-style renderer for Analog + Digital
+function renderSketchGrid(collection, heading, sub){
+  app.innerHTML = `
+    <h1 class="page-title">${heading}</h1>
+    <p class="page-sub">${sub}</p>
+    <div class="sketch-grid">
+      ${collection.map((s,i) => `
+        <div class="sk" data-index="${i}">
+          <img src="${s.thumb}" alt="${s.caption}" loading="lazy">
+        </div>
+      `).join('')}
+    </div>
+  `;
+  app.querySelectorAll('.sk').forEach(el => {
+    el.addEventListener('click', () => openLightbox(collection, Number(el.dataset.index)));
+  });
+}
+
+function openLightbox(collection, index){
+  const s = collection[index];
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `
+    <button class="lb-close" aria-label="Close">&times;</button>
+    <figure style="margin:0;">
+      <img src="${s.thumb.replace('/500/','/1400/')}" alt="${s.caption}">
+      <figcaption>${s.caption}</figcaption>
+    </figure>
+  `;
+  document.body.appendChild(lb);
+  const close = () => lb.remove();
+  lb.querySelector('.lb-close').addEventListener('click', close);
+  lb.addEventListener('click', e => { if(e.target === lb) close(); });
+  document.addEventListener('keydown', function esc(e){ if(e.key === 'Escape'){ close(); document.removeEventListener('keydown', esc); } });
+}
+
+function renderAnalog(){ setActiveNav('analog'); renderSketchGrid(SITE.analog, 'Analog', 'Physical sketchbook pages — pencil, ink, charcoal.'); }
+function renderDigital(){ setActiveNav('digital'); renderSketchGrid(SITE.digital, 'Digital Sketchbooks', 'Digital studies and quick color/figure work.'); }
+
+function renderAbout(){
+  setActiveNav('about');
+  app.innerHTML = `
+    <h1 class="page-title">About Me</h1>
+    <div class="about-grid">
+      <div class="about-photo"><img src="${SITE.about.photo}" alt="${SITE.name}"></div>
+      <div class="about-bio">
+        ${SITE.about.bio.map(par => `<p>${par}</p>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderResume(){
+  setActiveNav('resume');
+  app.innerHTML = `
+    <h1 class="page-title">Resume</h1>
+    <p class="page-sub">${SITE.resume.intro}</p>
+    <div class="resume-card">
+      <p>${SITE.resume.updated}</p>
+      <a class="btn" href="${SITE.resumeUrl}" download>Download Resume (PDF)</a>
+    </div>
+  `;
+}
+
+function renderContact(){
+  setActiveNav('contact');
+  app.innerHTML = `
+    <h1 class="page-title">Contact</h1>
+    <p class="page-sub">Have a project in mind or just want to say hello? Send a note below.</p>
+    <form class="contact-wrap" id="contactForm">
+      <div class="field">
+        <label for="c-name">Name</label>
+        <input id="c-name" name="name" type="text" required>
+      </div>
+      <div class="field">
+        <label for="c-email">Your email</label>
+        <input id="c-email" name="email" type="email" required>
+      </div>
+      <div class="field">
+        <label for="c-message">Message</label>
+        <textarea id="c-message" name="message" required></textarea>
+      </div>
+      <button class="btn" type="submit">Send Message</button>
+    </form>
+    <div class="contact-direct">
+      Prefer email directly? Reach me at <a href="mailto:${SITE.email}">${SITE.email}</a>
+    </div>
+  `;
+  document.getElementById('contactForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const subject = encodeURIComponent(`Portfolio inquiry from ${f.name.value}`);
+    const body = encodeURIComponent(`${f.message.value}\n\n— ${f.name.value} (${f.email.value})`);
+    window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
+  });
+}
+
+function router(){
+  const hash = window.location.hash || '#/about';
+  const parts = hash.replace('#/', '').split('/').filter(Boolean);
+  const [section, id] = parts;
+
+  if(!section) return renderAbout();
+  if(section === 'about') return renderAbout();
+  if(section === 'projects') return id ? renderProjectDetail(id) : renderProjects();
+  if(section === 'media') return id ? renderMediaDetail(id) : renderMedia();
+  if(section === 'analog') return renderAnalog();
+  if(section === 'digital') return renderDigital();
+  if(section === 'resume') return renderResume();
+  if(section === 'contact') return renderContact();
+  renderAbout();
+}
+
+window.addEventListener('hashchange', router);
+router();
+</script>
+</body>
+</html>
